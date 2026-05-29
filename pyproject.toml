@@ -1,0 +1,47 @@
+[project]
+name = "cg"
+version = "0.1.0"
+description = "Context Graph PoC — langgraph mention routing"
+requires-python = ">=3.11"
+dependencies = [
+    "PyGithub>=2.5",
+    "psycopg[binary,pool]>=3.2",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "httpx>=0.27",
+    "structlog>=24.4",
+    "tenacity>=9.0",
+    "python-dotenv>=1.0",
+    "click>=8.1",
+    "rapidfuzz>=3.10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "ruff>=0.7",
+    "mypy>=1.13",
+]
+
+[project.scripts]
+cg = "cg.cli.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["cg*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "T20"]  # T20 forbids print
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
