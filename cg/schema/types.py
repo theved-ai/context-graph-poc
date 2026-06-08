@@ -34,10 +34,13 @@ ClosureType = Literal[
     "duplicate_fix",
     "closed_wontfix",
     "closed_stale",
+    "closed_resolved_no_code",
     "closed_other",
 ]
 
-RESOLUTION_SET: frozenset[ClosureType] = frozenset({"merged_fix", "duplicate_fix", "closed_wontfix"})
+RESOLUTION_SET: frozenset[ClosureType] = frozenset(
+    {"merged_fix", "duplicate_fix", "closed_wontfix", "closed_resolved_no_code"}
+)
 
 MentionPlacement = Literal["M0_body", "M1_early", "M2_mid", "M3_post_pr", "M4_self_pickup"]
 
@@ -46,7 +49,8 @@ TrajectoryTypeCode = Literal[
     "B1", "B2", "B3",
     "C1", "C2",
     "D1", "D2",
-    "E1",
+    "E1", "E2",
+    "F1", "F2",
 ]
 
 

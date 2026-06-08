@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ...schema.types import DecisionTrace, Event, LinkedPR, UserRef
+from ...schema.types import DecisionTrace, Event, LinkedPR, MentionEventRecord, RESOLUTION_SET, UserRef
 
 
 @dataclass
@@ -23,14 +23,34 @@ class DecisiveSignalV1:
 
     name = "decisive_signal_v1"
 
-    def score(self, member: UserRef, trace: DecisionTrace) -> float:
+    def score(
+        self,
+        member: UserRef,
+        trace: DecisionTrace,
+        mention_record: MentionEventRecord | None = None,
+    ) -> float:
         view = _TraceView(
             input_state_opened_by=trace.input_state.opened_by,
             closure_type=trace.outcome.closure_type,
             events=trace.events,
             linked_prs=trace.linked_prs,
         )
-        return self._score_view(member, view)
+        base = self._score_view(member, view)
+
+        # Engaged comm-member responder credit (v2):
+        # comm_member who was mentioned, took post-mention action, and is
+        # neither the closer nor the issue author earns partial credit.
+        if (
+            mention_record is not None
+            and member.role == "comm_member"
+            and view.closure_type in RESOLUTION_SET
+            and mention_record.post_mention_actions
+            and member.user_id != view.input_state_opened_by.user_id
+            and not self._is_closer(member, view)
+        ):
+            base = max(base, 0.3)
+
+        return min(base, 1.0)
 
     def _score_view(self, M: UserRef, t: _TraceView) -> float:
         issue_author_credit = (
@@ -64,6 +84,12 @@ class DecisiveSignalV1:
             return max(candidates, default=0.0)
 
         if t.closure_type == "closed_wontfix":
+            candidates = list(issue_author_credit)
+            if self._is_closer(M, t):
+                candidates.append(1.0)
+            return max(candidates, default=0.0)
+
+        if t.closure_type == "closed_resolved_no_code":
             candidates = list(issue_author_credit)
             if self._is_closer(M, t):
                 candidates.append(1.0)

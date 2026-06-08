@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 from .. import config
-from ..exceptions import CgError
+from ..exceptions import CgError, NotFound
 from ..ingest.adapters.pygithub_adapter import PyGithubAdapter
 from ..ingest.cache import FilesystemCacheStore
 from ..ingest.github_client import CachedGithubClient
@@ -12,9 +12,13 @@ from ..logging_setup import get_logger
 log = get_logger(__name__)
 
 
-def run_pull(*, repo: str, max_issues: int | None) -> None:
+def run_pull(*, repo: str, max_issues: int | None, graphql: bool = True) -> None:
     if not config.GITHUB_TOKEN:
         raise CgError("GITHUB_TOKEN not set")
+    if graphql:
+        from ..ingest.graphql_pull import run_pull_graphql
+        run_pull_graphql(repo=repo, max_issues=max_issues)
+        return
     cache = FilesystemCacheStore(config.CACHE_DIR)
     client = CachedGithubClient(PyGithubAdapter(config.GITHUB_TOKEN), cache)
 
@@ -53,9 +57,14 @@ def run_pull(*, repo: str, max_issues: int | None) -> None:
                 pr_num = item.get("source_issue_number")
                 if pr_num is None:
                     continue
-                pr = client.get_pr(repo, pr_num)
-                client.get_pr_files(repo, pr_num)
-                client.get_pr_reviews(repo, pr_num)
+                try:
+                    pr = client.get_pr(repo, pr_num)
+                    client.get_pr_files(repo, pr_num)
+                    client.get_pr_reviews(repo, pr_num)
+                except NotFound as e:
+                    # Cross-repo reference (PR lives in a fork or different repo) — skip.
+                    log.warning("pr_not_found", issue=n, pr=pr_num, error=str(e))
+                    continue
                 if pr.get("merged_by"):
                     merger_logins.add(pr["merged_by"]["login"])
 

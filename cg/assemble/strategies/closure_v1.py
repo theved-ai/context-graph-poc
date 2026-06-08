@@ -8,7 +8,7 @@ class ClosureV1:
 
     name = "closure_v1"
 
-    def classify(self, events: list[Event], linked_prs: list[LinkedPR]) -> Outcome:
+    def classify(self, events: list[Event], linked_prs: list[LinkedPR], opener: UserRef) -> Outcome:
         closes = [e for e in events if e.action_type == "close"]
         if not closes:
             raise ValueError("trace has no close event")
@@ -19,7 +19,12 @@ class ClosureV1:
         closure_type: ClosureType
 
         if state_reason == "completed":
-            closure_type = "merged_fix" if merged_prs else "closed_other"
+            if merged_prs:
+                closure_type = "merged_fix"
+            elif self._is_resolved_no_code(events, terminal, opener):
+                closure_type = "closed_resolved_no_code"
+            else:
+                closure_type = "closed_other"
         elif state_reason == "duplicate":
             closure_type = "duplicate_fix"
         elif state_reason == "not_planned":
@@ -42,3 +47,20 @@ class ClosureV1:
             time_to_close_seconds=int((terminal.timestamp - opened_at).total_seconds()),
             reopen_count=reopen_count,
         )
+
+    @staticmethod
+    def _is_resolved_no_code(events: list[Event], terminal: Event, opener: UserRef) -> bool:
+        closer = terminal.actor
+        if closer.role != "comm_member":
+            return False
+        if opener.user_id == closer.user_id:
+            return False
+        # Engagement gate: closer made >=1 comment at or before the terminal close.
+        for e in events:
+            if e is terminal:
+                continue
+            if e.timestamp > terminal.timestamp:
+                continue
+            if e.action_type == "comment" and e.actor.user_id == closer.user_id:
+                return True
+        return False

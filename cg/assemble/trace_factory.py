@@ -93,8 +93,10 @@ class TraceFactory:
             comm_members=self._comm,
         )
 
-        outcome = self._closure.classify(events_partial, linked_prs)
-        trajectory_code = self._trajectory.classify(events_partial, outcome, linked_prs)
+        outcome = self._closure.classify(events_partial, linked_prs, input_state.opened_by)
+        trajectory_code = self._trajectory.classify(
+            events_partial, outcome, linked_prs, input_state.opened_by
+        )
         mention_events = build_mention_events(
             events=events_partial,
             input_state=input_state,
@@ -114,7 +116,7 @@ class TraceFactory:
         )
 
         for rec in trace.mention_events:
-            rec.decisive_signal = self._decisive.score(rec.mentioned, trace)
+            rec.decisive_signal = self._decisive.score(rec.mentioned, trace, rec)
 
         structlog.contextvars.unbind_contextvars("issue_id")
         return trace

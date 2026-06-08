@@ -33,7 +33,9 @@ FILE_EXTENSIONS = {
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "anthropic/claude-haiku-4.5")
 FILE_EXTRACT_PROMPT_VERSION = "v1"
-DECISIVE_SIGNAL_VERSION = "v1"
+DECISIVE_SIGNAL_VERSION = "v2"
+CLOSURE_RULE_VERSION = "v2"
+TRAJECTORY_RULE_VERSION = "v2"
 
 DATA_DIR = Path(os.getenv("CG_DATA_DIR", "data")).resolve()
 CACHE_DIR = DATA_DIR / "cache"
@@ -57,6 +59,8 @@ def _config_hash() -> str:
             "file_extract_prompt_version": FILE_EXTRACT_PROMPT_VERSION,
             "openrouter_model": OPENROUTER_MODEL,
             "decisive_signal_version": DECISIVE_SIGNAL_VERSION,
+            "closure_rule_version": CLOSURE_RULE_VERSION,
+            "trajectory_rule_version": TRAJECTORY_RULE_VERSION,
         },
         sort_keys=True,
     ).encode()

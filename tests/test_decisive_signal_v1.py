@@ -73,3 +73,56 @@ def test_stale_returns_zero():
     t = _trace(closure="closed_stale", opener=UserRef("alice", "comm_member"),
                events=[_close("stale[bot]", role="bot")], prs=[])
     assert DecisiveSignalV1().score(UserRef("alice", "comm_member"), t) == 0.0
+
+
+def _mention_rec(mentioned, post_mention_actions):
+    state = InputState(1, UserRef("zoe", "ext_member"), T0, "", [], [], [])
+    return MentionEventRecord(
+        event_index=0,
+        placement="M1_early",
+        mentioner=UserRef("zoe", "ext_member"),
+        mentioned=mentioned,
+        state_at_mention=state,
+        post_mention_actions=post_mention_actions,
+    )
+
+
+def test_engaged_comm_responder_gets_zero_point_three():
+    hint = UserRef("hinthornw", "comm_member")
+    t = _trace(closure="closed_resolved_no_code", opener=UserRef("zoe", "ext_member"),
+               events=[_close("bob")], prs=[])
+    rec = _mention_rec(hint, [16, 24])
+    assert DecisiveSignalV1().score(hint, t, rec) == 0.3
+
+
+def test_engaged_responder_who_is_closer_stays_one():
+    bob = UserRef("bob", "comm_member")
+    t = _trace(closure="closed_resolved_no_code", opener=UserRef("zoe", "ext_member"),
+               events=[_close("bob")], prs=[])
+    rec = _mention_rec(bob, [1])
+    assert DecisiveSignalV1().score(bob, t, rec) == 1.0
+
+
+def test_engaged_responder_who_is_comm_opener_keeps_zero_point_two():
+    alice = UserRef("alice", "comm_member")
+    t = _trace(closure="closed_resolved_no_code", opener=alice,
+               events=[_close("bob")], prs=[])
+    rec = _mention_rec(alice, [2])
+    # Predicate excludes opener; only issue_author credit applies.
+    assert DecisiveSignalV1().score(alice, t, rec) == 0.2
+
+
+def test_engaged_responder_in_non_resolution_closure_stays_zero():
+    hint = UserRef("hinthornw", "comm_member")
+    t = _trace(closure="closed_other", opener=UserRef("zoe", "ext_member"),
+               events=[_close("bob")], prs=[])
+    rec = _mention_rec(hint, [3])
+    assert DecisiveSignalV1().score(hint, t, rec) == 0.0
+
+
+def test_engaged_responder_with_no_post_mention_actions_stays_zero():
+    hint = UserRef("hinthornw", "comm_member")
+    t = _trace(closure="closed_resolved_no_code", opener=UserRef("zoe", "ext_member"),
+               events=[_close("bob")], prs=[])
+    rec = _mention_rec(hint, [])
+    assert DecisiveSignalV1().score(hint, t, rec) == 0.0

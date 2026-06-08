@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Protocol, runtime_checkable
 
-from .schema.types import DecisionTrace, Event, MentionEventRecord, Outcome, TrajectoryTypeCode
+from .schema.types import DecisionTrace, Event, MentionEventRecord, Outcome, TrajectoryTypeCode, UserRef
 
 
 @runtime_checkable
@@ -63,7 +63,7 @@ class FileExtractor(Protocol):
 
 @runtime_checkable
 class ClosureClassifier(Protocol):
-    def classify(self, events: list[Event], linked_prs: list, terminal_close: Event) -> Outcome: ...
+    def classify(self, events: list[Event], linked_prs: list, opener: UserRef) -> Outcome: ...
 
 
 @runtime_checkable
@@ -79,7 +79,7 @@ class TrajectoryRule(Protocol):
 
 @runtime_checkable
 class TrajectoryClassifier(Protocol):
-    def classify(self, events: list[Event], outcome: Outcome, linked_prs: list) -> TrajectoryTypeCode: ...
+    def classify(self, events: list[Event], outcome: Outcome, linked_prs: list, opener: UserRef) -> TrajectoryTypeCode: ...
 
 
 @runtime_checkable
