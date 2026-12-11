@@ -1,4 +1,4 @@
-# theved3.0
+# context-graph-poc
 
 Research notes and a proof of concept for Context Graphs: learning from decision traces. The PoC targets community-member mention routing on issues and PRs in `langchain-ai/langgraph`.
 
